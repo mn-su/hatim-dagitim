@@ -63,10 +63,11 @@
             margin-bottom: 12px;
         }
 
-        .form-row strong {
+        .form-row label {
             display: inline-block;
             min-width: 140px;
             margin-right: 10px;
+            font-weight: bold;
         }
 
         .form-row input[type="date"] {
@@ -77,6 +78,12 @@
             margin-right: 10px;
         }
 
+        .date-hint {
+            margin: 4px 0 0;
+            color: #e5edf4;
+            font-size: 13px;
+        }
+
         /* Bildirim mesajı */
         .notification {
             position: fixed;
@@ -85,6 +92,8 @@
             background: #27ae60;
             color: white;
             padding: 15px 25px;
+            max-width: calc(100% - 40px);
+            box-sizing: border-box;
             border-radius: 8px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             font-weight: bold;
@@ -94,12 +103,12 @@
 
         @keyframes slideIn {
             from {
-                transform: translateX(400px);
+                transform: translateY(8px);
                 opacity: 0;
             }
 
             to {
-                transform: translateX(0);
+                transform: translateY(0);
                 opacity: 1;
             }
         }
@@ -118,10 +127,8 @@
             margin: 10mm auto;
             background: white;
             display: flex;
-            justify-content: space-between;
-            /* Sütunlar arası boşluk */
+            gap: 3mm;
             box-sizing: border-box;
-            page-break-after: always;
             overflow: hidden;
         }
 
@@ -143,16 +150,6 @@
             border-bottom: 2px solid black;
             background: #eee !important;
             -webkit-print-color-adjust: exact;
-        }
-
-        .subheader {
-            display: flex;
-            justify-content: space-between;
-            padding: 2px 5px;
-            background: #fff;
-            font-size: 9pt;
-            font-weight: bold;
-            border-bottom: 1px solid black;
         }
 
         .title-bar {
@@ -223,6 +220,46 @@
             font-size: 9pt;
         }
 
+        @media screen and (max-width: 1123px) {
+            .page {
+                width: auto;
+                height: auto;
+                margin: 12px;
+                padding: 12px;
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+            }
+
+            .column {
+                width: 100%;
+            }
+
+            .weekly-table th,
+            .weekly-table td {
+                padding: 4px 0;
+                font-size: 10pt;
+            }
+        }
+
+        @media screen {
+            .page-single {
+                display: block;
+                width: min(320px, calc(100% - 24px));
+                height: auto;
+                margin: 12px auto;
+                padding: 12px;
+            }
+
+            .page-single .column {
+                width: 100%;
+            }
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 0;
+        }
+
         @media print {
             body {
                 background: none;
@@ -233,13 +270,17 @@
             }
 
             .page {
+                width: 100%;
+                /* Leave room for print engines that round the A4 height down. */
+                height: 209mm;
                 margin: 0;
                 border: none;
+                break-inside: avoid;
             }
 
-            @page {
-                size: A4 landscape;
-                margin: 0;
+            .page + .page {
+                page-break-before: always;
+                break-before: page;
             }
         }
     </style>
@@ -259,257 +300,271 @@
 
 
         <div class="form-row">
-            <strong>Ramazan Başlangıcı:</strong>
-            <input type="date" id="rDate" value="2026-02-18">
+            <label for="rDate">Ramazan Okuma Başlangıcı:</label>
+            <input type="date" id="rDate" aria-describedby="ramadanDateHint">
             <button style="background: #e67e22; color:white" onclick="generate('daily')">Liste Oluştur 📖 RAMAZAN
                 (GÜNLÜK)</button>
+            <p id="ramadanDateHint" class="date-hint">Okuma başlangıç tarihini seçebilirsiniz.</p>
         </div>
 
         <div class="form-row">
-            <strong>Yıllık Başlangıç:</strong>
-            <input type="date" id="wDate" value="2026-03-27">
+            <label for="wDate">Yıllık Başlangıç:</label>
+            <input type="date" id="wDate" aria-describedby="weeklyDateHint">
             <button style="background: #3498db; color:white" onclick="generate('weekly')">Liste Oluştur 📅 YILLIK
                 (HAFTALIK)</button>
+            <p id="weeklyDateHint" class="date-hint" aria-live="polite">Yıllık başlangıç tarihini elle de seçebilirsiniz.</p>
         </div>
 
         <div class="form-row">
-            <strong>Cüz Numarası:</strong>
-            <input type="number" id="cuzNumber" min="1" max="30" value="1">
+            <label for="cuzNumber">Cüz Numarası:</label>
+            <input type="number" id="cuzNumber" min="1" max="30" step="1" value="1">
             <button style="background: #16a085; color:white" onclick="showSingleCuz()">Sadece Bu Cüzü Göster</button>
-            <button style="background: #9b59b6; color:white" onclick="showBothCuz()">🔄 İkisini Birlikte Getir</button>
+            <button style="background: #9b59b6; color:white" onclick="showBothCuz()">Seçili Cüz: Ramazan + Yıllık</button>
             <button style="background: #7f8c8d; color:white" onclick="showAll()">Tüm Listeyi Geri Getir</button>
         </div>
 
         <div style="margin-top: 15px;">
             <button
                 style="background: #27ae60; color:white; padding: 8px 15px; cursor: pointer; border-radius: 4px; border: none; font-weight: bold; margin: 5px;"
-                onclick="window.print()">🖨️ Listeyi Yazdır</button>
+                onclick="printSchedule()">🖨️ Listeyi Yazdır</button>
             <button
                 style="background: #333333; color:white; padding: 8px 15px; cursor: pointer; border-radius: 4px; border: none; font-weight: bold; margin: 5px;"
                 onclick="document.getElementById('output').innerHTML=''">🗑️ Listeyi Temizle</button>
         </div>
+        <div id="notification" role="status" aria-atomic="true"></div>
     </div>
 
     <div id="output"></div>
 
     <script>
-        let lastGeneratedMode = null;
-        let lastGeneratedStartValue = null;
+        const JUZ_COUNT = 30;
+        const COLUMNS_PER_PAGE = 5;
+        const schedules = {
+            daily: { rows: 30, interval: 1, title: 'RAMAZAN GÜNLÜK', name: 'Ramazan günlük' },
+            weekly: { rows: 46, interval: 7, title: 'HAFTALIK ZİNCİR', name: 'Yıllık haftalık' }
+        };
 
-        // Tarih formatını gg.aa.yyyy olarak döndür
+        // Diyanet: https://vakithesaplama.diyanet.gov.tr/dinigunler.php
+        const ramadanPeriodsByYear = {
+            2026: [{ start: '2026-02-19', eidEnd: '2026-03-22' }],
+            2027: [{ start: '2027-02-08', eidEnd: '2027-03-11' }],
+            2028: [{ start: '2028-01-28', eidEnd: '2028-02-28' }],
+            2029: [{ start: '2029-01-16', eidEnd: '2029-02-16' }],
+            2030: [
+                { start: '2030-01-05', eidEnd: '2030-02-06' },
+                { start: '2030-12-26', eidEnd: '2031-01-26' }
+            ],
+            2031: [{ start: '2031-12-15', eidEnd: '2032-01-16' }],
+            2032: [{ start: '2032-12-04', eidEnd: '2033-01-04' }],
+            2033: [{ start: '2033-11-23', eidEnd: '2033-12-25' }],
+            2034: [{ start: '2034-11-12', eidEnd: '2034-12-14' }],
+            2035: [{ start: '2035-11-01', eidEnd: '2035-12-03' }]
+        };
+
+        let lastSchedule = null;
+        let lastSuggestedWeeklyDate = '';
+
+        function addDays(date, days) {
+            const result = new Date(date);
+            result.setUTCDate(result.getUTCDate() + days);
+            return result;
+        }
+
         function formatDate(date) {
-            const day = String(date.getDate()).padStart(2, '0');
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const year = date.getFullYear();
+            const day = String(date.getUTCDate()).padStart(2, '0');
+            const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+            const year = String(date.getUTCFullYear()).padStart(4, '0');
             return `${day}.${month}.${year}`;
         }
 
-        // Bildirim göster
+        function setDefaultRamadanDate() {
+            const parts = new Intl.DateTimeFormat('en', {
+                timeZone: 'Europe/Istanbul',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).formatToParts(new Date());
+            const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+            const periods = ramadanPeriodsByYear[year];
+            if (!periods) {
+                document.getElementById('ramadanDateHint').textContent =
+                    'Bu yıl için otomatik tarih yok. Lütfen okuma başlangıcını seçin.';
+                return;
+            }
+
+            const today = new Date(`${year}-${month}-${day}`);
+            const readingStarts = periods.map(({ start }) => addDays(new Date(start), -1));
+            // A year can contain two Ramadan starts. Prefer a schedule that has not ended.
+            const startDate = readingStarts.find(start => addDays(start, schedules.daily.rows - 1) >= today)
+                ?? readingStarts[readingStarts.length - 1];
+            document.getElementById('rDate').valueAsDate = startDate;
+            document.getElementById('ramadanDateHint').textContent =
+                'Varsayılan tarih, Diyanet takvimindeki Ramazan başlangıcından bir gün öncedir. Tarihi değiştirebilirsiniz.';
+        }
+
+        function findRamadanPeriod(readingStart) {
+            const year = readingStart.getUTCFullYear();
+            // A Ramadan that started in December can continue into January.
+            const previousPeriod = ramadanPeriodsByYear[year - 1]?.find(period => new Date(period.eidEnd) >= readingStart);
+            if (previousPeriod) return previousPeriod;
+
+            const distance = period => Math.abs(addDays(new Date(period.start), -1) - readingStart);
+            return ramadanPeriodsByYear[year]?.reduce((closest, period) =>
+                distance(period) < distance(closest) ? period : closest
+            );
+        }
+
+        function updateWeeklyStartDate() {
+            const readingStart = document.getElementById('rDate').valueAsDate;
+            const weeklyInput = document.getElementById('wDate');
+            const hint = document.getElementById('weeklyDateHint');
+            const period = readingStart && findRamadanPeriod(readingStart);
+            if (!period) {
+                if (weeklyInput.value === lastSuggestedWeeklyDate) weeklyInput.value = '';
+                lastSuggestedWeeklyDate = '';
+                hint.textContent = readingStart
+                    ? 'Bu yıl için otomatik tarih yok. Yıllık başlangıcı elle seçebilirsiniz.'
+                    : 'Ramazan okuma başlangıcını seçin veya yıllık tarihi elle girin.';
+                return;
+            }
+
+            const eidEnd = new Date(period.eidEnd);
+            const friday = 5;
+            const daysUntilFriday = (friday - eidEnd.getUTCDay() + 7) % 7 || 7;
+            const weeklyStart = addDays(eidEnd, daysUntilFriday);
+            weeklyInput.valueAsDate = weeklyStart;
+            lastSuggestedWeeklyDate = weeklyInput.value;
+            hint.textContent = `Bayramdan sonraki ilk Cuma: ${formatDate(weeklyStart)}. Tarihi değiştirebilirsiniz.`;
+        }
+
         function showNotification(message, type = 'success') {
             const notification = document.createElement('div');
             notification.className = 'notification';
             notification.textContent = message;
             if (type === 'error') notification.style.background = '#e74c3c';
-            document.body.appendChild(notification);
+            document.getElementById('notification').replaceChildren(notification);
             setTimeout(() => {
                 notification.style.animation = 'slideIn 0.3s ease-out reverse';
                 setTimeout(() => notification.remove(), 300);
             }, 2500);
         }
 
-        function renderList(mode, startValue, onlyCuzNum = null) {
-            const output = document.getElementById('output');
-            output.innerHTML = "";
-            const startDate = new Date(startValue);
-            const columns = onlyCuzNum ? [onlyCuzNum] : Array.from({
-                length: 30
-            }, (_, i) => i + 1);
-            const totalPages = Math.ceil(columns.length / 5);
+        function createScheduleColumn(mode, startDate, startJuz) {
+            const schedule = schedules[mode];
+            const column = document.createElement('div');
+            column.className = 'column';
 
-            // 30 Cüz için 6 sayfa
-            for (let p = 0; p < totalPages; p++) {
-                const page = document.createElement('div');
-                page.className = 'page';
+            const tableClass = mode === 'weekly' ? ' class="weekly-table"' : '';
+            let html = `<div class="header">${startJuz}. CÜZ</div>` +
+                `<div class="title-bar">${schedule.title}</div>` +
+                `<table${tableClass}><tr><th style="width:70%">TARİH</th><th>CÜZ</th></tr>`;
 
-                const pageColumns = columns.slice(p * 5, p * 5 + 5);
-                for (const startCuzNum of pageColumns) {
-                    const column = document.createElement('div');
-                    column.className = 'column';
-
-                    let html = `<div class="subheader"><span>BİTİŞ TARİHİ</span><span>CÜZ</span></div>`;
-
-                    if (mode === 'daily') {
-                        html = `<div class="header">${startCuzNum}. CÜZ</div>` +
-                            `<div class="title-bar">RAMAZAN GÜNLÜK</div>` +
-                            `<table><tr><th style="width:70%">TARİH</th><th>CÜZ</th></tr>`;
-                        for (let d = 0; d < 30; d++) {
-                            let date = new Date(startDate);
-                            date.setDate(startDate.getDate() + d);
-                            // Kişinin başlangıç cüzünden itibaren her gün bir sonraki cüz
-                            let currentCuz = ((startCuzNum + d - 1) % 30) + 1;
-                            html += `<tr><td>${formatDate(date)}</td><td class="cuz-cell">${currentCuz}</td></tr>`;
-                        }
-                    } else {
-                        html = `<div class="header">${startCuzNum}. CÜZ</div>` +
-                            `<div class="title-bar">HAFTALIK ZİNCİR</div>` +
-                            `<table class="weekly-table"><tr><th style="width:70%">TARİH</th><th>CÜZ</th></tr>`;
-                        // Görseldeki 46 haftalık tam döngü (Örn: 15'ten başlayıp 30'da biten)
-                        for (let w = 0; w < 46; w++) {
-                            let date = new Date(startDate);
-                            date.setDate(startDate.getDate() + (w * 7));
-                            let currentCuz = ((startCuzNum + w - 1) % 30) + 1;
-                            html += `<tr><td>${formatDate(date)}</td><td class="cuz-cell">${currentCuz}</td></tr>`;
-                        }
-                    }
-
-                    html += `</table>`;
-                    column.innerHTML = html;
-                    page.appendChild(column);
-                }
-                output.appendChild(page);
+            for (let row = 0; row < schedule.rows; row++) {
+                const date = addDays(startDate, row * schedule.interval);
+                const currentJuz = ((startJuz - 1 + row) % JUZ_COUNT) + 1;
+                html += `<tr><td>${formatDate(date)}</td><td class="cuz-cell">${currentJuz}</td></tr>`;
             }
+
+            column.innerHTML = html + '</table>';
+            return column;
         }
 
-        // YENİ FONKSİYON: İki programı tek sayfada yan yana render et (Ramazan ve Yıllık)
-        function renderBothPrograms(cuzNum) {
-            const output = document.getElementById('output');
-            output.innerHTML = "";
-            
-            const rDateInput = document.getElementById('rDate').value;
-            const wDateInput = document.getElementById('wDate').value;
-            
-            if (!rDateInput || !wDateInput) {
-                showNotification('Lütfen hem Ramazan hem de Yıllık başlangıç tarihlerini seçiniz!', 'error');
-                return false;
+        function renderList(mode, startDate, juz = null) {
+            const columns = juz === null ? Array.from({ length: JUZ_COUNT }, (_, i) => i + 1) : [juz];
+            const pages = document.createDocumentFragment();
+
+            for (let i = 0; i < columns.length; i += COLUMNS_PER_PAGE) {
+                const page = document.createElement('div');
+                page.className = juz === null ? 'page' : 'page page-single';
+                for (const startJuz of columns.slice(i, i + COLUMNS_PER_PAGE)) {
+                    page.appendChild(createScheduleColumn(mode, startDate, startJuz));
+                }
+                pages.appendChild(page);
             }
-            
-            const rStartDate = new Date(rDateInput);
-            const wStartDate = new Date(wDateInput);
-            
-            // Tek sayfa oluştur
-            const page = document.createElement('div');
-            page.className = 'page';
-            
-            // 1. Sütun: Ramazan Günlük Program
-            const rColumn = document.createElement('div');
-            rColumn.className = 'column';
-            rColumn.style.width = '55mm';
-            
-            let rHtml = `<div class="header">${cuzNum}. CÜZ</div>` +
-                `<div class="title-bar">RAMAZAN GÜNLÜK</div>` +
-                `<table><tr><th style="width:70%">TARİH</th><th>CÜZ</th></tr>`;
-            
-            for (let d = 0; d < 30; d++) {
-                let date = new Date(rStartDate);
-                date.setDate(rStartDate.getDate() + d);
-                let currentCuz = ((cuzNum + d - 1) % 30) + 1;
-                rHtml += `<tr><td>${formatDate(date)}</td><td class="cuz-cell">${currentCuz}</td></tr>`;
-            }
-            rHtml += `</table>`;
-            rColumn.innerHTML = rHtml;
-            page.appendChild(rColumn);
-            
-            // 2. Sütun: Yıllık Haftalık Program
-            const wColumn = document.createElement('div');
-            wColumn.className = 'column';
-            wColumn.style.width = '55mm';
-            
-            let wHtml = `<div class="header">${cuzNum}. CÜZ</div>` +
-                `<div class="title-bar">HAFTALIK ZİNCİR</div>` +
-                `<table class="weekly-table"><tr><th style="width:70%">TARİH</th><th>CÜZ</th></tr>`;
-            
-            for (let w = 0; w < 46; w++) {
-                let date = new Date(wStartDate);
-                date.setDate(wStartDate.getDate() + (w * 7));
-                let currentCuz = ((cuzNum + w - 1) % 30) + 1;
-                wHtml += `<tr><td>${formatDate(date)}</td><td class="cuz-cell">${currentCuz}</td></tr>`;
-            }
-            wHtml += `</table>`;
-            wColumn.innerHTML = wHtml;
-            page.appendChild(wColumn);
-            
-            // Boş sütunlar ekle (sayfa düzeni için - toplam 5 sütun olacak şekilde)
-            for (let i = 0; i < 3; i++) {
-                const emptyCol = document.createElement('div');
-                emptyCol.className = 'column';
-                emptyCol.style.width = '55mm';
-                emptyCol.style.visibility = 'hidden';
-                page.appendChild(emptyCol);
-            }
-            
-            output.appendChild(page);
-            
-            return true;
+
+            document.getElementById('output').replaceChildren(pages);
         }
 
         function generate(mode) {
-            const rDateInput = document.getElementById('rDate');
-            const wDateInput = document.getElementById('wDate');
-
-            // Form validasyonu
-            if (mode === 'daily' && !rDateInput.value) {
-                showNotification('Lütfen Ramazan başlangıç tarihini seçiniz!', 'error');
-                return;
-            }
-            if (mode === 'weekly' && !wDateInput.value) {
-                showNotification('Lütfen yıllık başlangıç tarihini seçiniz!', 'error');
+            const startDate = document.getElementById(mode === 'daily' ? 'rDate' : 'wDate').valueAsDate;
+            if (!startDate) {
+                const message = mode === 'daily'
+                    ? 'Lütfen Ramazan okuma başlangıç tarihini seçiniz!'
+                    : 'Lütfen yıllık başlangıç tarihini seçiniz!';
+                showNotification(message, 'error');
                 return;
             }
 
-            const startValue = mode === 'daily' ? rDateInput.value : wDateInput.value;
-            lastGeneratedMode = mode;
-            lastGeneratedStartValue = startValue;
+            renderList(mode, startDate);
+            lastSchedule = { mode, startDate };
+            showNotification(`✓ ${schedules[mode].name} liste başarıyla oluşturuldu!`);
+        }
 
-            renderList(mode, startValue);
-
-            // Başarı bildirimi
-            const listType = mode === 'daily' ? 'Ramazan günlük' : 'Yıllık haftalık';
-            showNotification(`✓ ${listType} liste başarıyla oluşturuldu!`);
+        function readJuzNumber() {
+            const juz = document.getElementById('cuzNumber').valueAsNumber;
+            if (!Number.isInteger(juz) || juz < 1 || juz > JUZ_COUNT) {
+                showNotification('Lütfen 1–30 arasında bir tam sayı giriniz!', 'error');
+                return null;
+            }
+            return juz;
         }
 
         function showSingleCuz() {
-            const cuznInput = document.getElementById('cuzNumber');
-            const cuzn = parseInt(cuznInput.value, 10);
-
-            if (!lastGeneratedMode || !lastGeneratedStartValue) {
+            if (!lastSchedule) {
                 showNotification('Önce bir liste oluşturunuz!', 'error');
                 return;
             }
-            if (Number.isNaN(cuzn) || cuzn < 1 || cuzn > 30) {
-                showNotification('Lütfen 1-30 arasında geçerli bir cüz numarası giriniz!', 'error');
-                return;
-            }
 
-            renderList(lastGeneratedMode, lastGeneratedStartValue, cuzn);
-            const listType = lastGeneratedMode === 'daily' ? 'Ramazan günlük' : 'Yıllık haftalık';
-            showNotification(`✓ ${cuzn}. cüz için ${listType} liste oluşturuldu!`);
+            const juz = readJuzNumber();
+            if (juz === null) return;
+
+            const { mode, startDate } = lastSchedule;
+            renderList(mode, startDate, juz);
+            showNotification(`✓ ${juz}. cüz için ${schedules[mode].name} liste oluşturuldu!`);
         }
 
-        // YENİ FONKSİYON: İkisini birlikte getir
         function showBothCuz() {
-            const cuznInput = document.getElementById('cuzNumber');
-            const cuzn = parseInt(cuznInput.value, 10);
+            const juz = readJuzNumber();
+            if (juz === null) return;
 
-            if (Number.isNaN(cuzn) || cuzn < 1 || cuzn > 30) {
-                showNotification('Lütfen 1-30 arasında geçerli bir cüz numarası giriniz!', 'error');
+            const dailyStart = document.getElementById('rDate').valueAsDate;
+            const weeklyStart = document.getElementById('wDate').valueAsDate;
+            if (!dailyStart || !weeklyStart) {
+                showNotification('Lütfen hem Ramazan hem de yıllık başlangıç tarihlerini seçiniz!', 'error');
                 return;
             }
 
-            const success = renderBothPrograms(cuzn);
-            if (success) {
-                showNotification(`✓ ${cuzn}. cüz için hem Ramazan hem Yıllık program tek sayfada oluşturuldu!`);
-            }
+            const page = document.createElement('div');
+            page.className = 'page';
+            page.append(
+                createScheduleColumn('daily', dailyStart, juz),
+                createScheduleColumn('weekly', weeklyStart, juz)
+            );
+            document.getElementById('output').replaceChildren(page);
+            showNotification(`✓ ${juz}. cüz için Ramazan ve yıllık program tek sayfada oluşturuldu!`);
         }
 
         function showAll() {
-            if (!lastGeneratedMode || !lastGeneratedStartValue) {
+            if (!lastSchedule) {
                 showNotification('Önce bir liste oluşturunuz!', 'error');
                 return;
             }
 
-            renderList(lastGeneratedMode, lastGeneratedStartValue);
+            renderList(lastSchedule.mode, lastSchedule.startDate);
             showNotification('✓ Tüm liste geri getirildi!');
         }
+
+        function printSchedule() {
+            if (!document.querySelector('#output .page')) {
+                showNotification('Yazdırmadan önce bir liste oluşturunuz!', 'error');
+                return;
+            }
+            window.print();
+        }
+
+        setDefaultRamadanDate();
+        updateWeeklyStartDate();
+        document.getElementById('rDate').addEventListener('change', updateWeeklyStartDate);
     </script>
 </body>
 

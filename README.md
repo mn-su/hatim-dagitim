@@ -9,7 +9,7 @@ Bu depo, Ramazan için günlük ve yıl boyunca haftalık Kur'an-ı Kerim okuma 
 - 📆 **Yıllık Haftalık Program**: 46 haftalık döngü
 - 🎯 **Farklı Başlangıç Cüzleri**: Her kişi farklı cüzden başlayabilir
 - 🔎 **Tek Cüz Gösterimi**: Sadece seçilen cüz için çıktı üretimi
-- 🔄 **İkisini Birlikte Getir**: Seçilen cüz için Ramazan ve yıllık programı tek sayfada yan yana üretim
+- 🔄 **Seçili Cüz: Ramazan + Yıllık**: Seçilen cüz için iki programı tek sayfada yan yana gösterir
 - 🖨️ **Yazdırma**: A4 yatay yazdırma için optimize düzen
 - 🔔 **Bildirimler**: Başarı/hata için toast bildirimler
 
@@ -35,12 +35,14 @@ Bu depo, Ramazan için günlük ve yıl boyunca haftalık Kur'an-ı Kerim okuma 
 ## 📋 Nasıl Çalışır?
 
 ### `index.html`
-1. Ramazan veya yıllık başlangıç tarihini seçin.
-2. `Liste Oluştur` butonuyla programı üretin.
-3. (Opsiyonel) `Cüz Numarası` girip:
-   - `Sadece Bu Cüzü Göster` ile tek cüz görünümü alın
-   - `İkisini Birlikte Getir` ile Ramazan + yıllık planı tek sayfada birlikte alın
-4. `Yazdır` ile PDF/kağıt çıktısı alın.
+1. Başlangıç tarihlerini kontrol edin. Ramazan tarihini değiştirince yıllık tarih, ilgili bayramın üçüncü gününden sonraki ilk Cuma olarak güncellenir. İki alanı da elle değiştirebilirsiniz.
+2. `Liste Oluştur` düğmesiyle Ramazan veya yıllık programı üretin. Tek cüz için 1–30 arasında bir numara girip `Sadece Bu Cüzü Göster` düğmesine basın.
+3. İki tarihi de seçtiğinizde `Seçili Cüz: Ramazan + Yıllık` düğmesiyle iki programı doğrudan tek sayfaya alabilirsiniz.
+4. `Listeyi Yazdır` ile PDF veya kağıt çıktısı alın.
+
+Otomatik tarihler 2026–2035 arasında başlayan Ramazan dönemleri için çalışır. Türkiye'de geçerli miladi yılın 1 Ramazan tarihinden bir gün öncesi seçilir. İki başlangıç olan 2030'da devam eden veya sıradaki 30 günlük plan kullanılır. Takvimde yer almayan dönemler için tarihleri elle seçin.
+
+[Kaynak: Diyanet İşleri Başkanlığı, Dinî Günler Listesi](https://vakithesaplama.diyanet.gov.tr/dinigunler.php)
 
 ### `program.html`
 1. Zorunlu alanları doldurun:
@@ -60,7 +62,7 @@ Bu depo, Ramazan için günlük ve yıl boyunca haftalık Kur'an-ı Kerim okuma 
 - Hadis/bilgi kutusu ile üst panel tasarım iyileştirmesi
 - Toast bildirim altyapısı (`showNotification`)
 - Tek cüz gösterim akışının iyileştirilmesi (`showSingleCuz`)
-- Birlikte görünüm üretimi (`showBothCuz`, `renderBothPrograms`)
+- Seçili cüz için Ramazan ve yıllık programı tek sayfada birlikte gösterme
 - `program.html` ile genel amaçlı program üretim ekranı
 - Kişi adı ve bölüm adı tabanlı özelleştirme
 - Kolon sayısı doğrulamaları ve yazdırma düzeni iyileştirmeleri

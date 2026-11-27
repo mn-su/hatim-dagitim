@@ -47,6 +47,12 @@
             font-weight: bold;
         }
 
+        .date-hint {
+            margin: 4px 0 0;
+            color: #eaf4ff;
+            font-size: 13px;
+        }
+
         .required {
             color: #ffd3d3;
         }
@@ -188,6 +194,8 @@
             background: #27ae60;
             color: white;
             padding: 11px 16px;
+            max-width: calc(100% - 36px);
+            box-sizing: border-box;
             border-radius: 8px;
             font-size: 13px;
             font-weight: bold;
@@ -197,12 +205,12 @@
 
         @keyframes slideIn {
             from {
-                transform: translateX(250px);
+                transform: translateY(8px);
                 opacity: 0;
             }
 
             to {
-                transform: translateX(0);
+                transform: translateY(0);
                 opacity: 1;
             }
         }
@@ -271,7 +279,8 @@
 
             <div class="form-field">
                 <label for="startDate">Başlangıç Tarihi <span class="required">*</span></label>
-                <input type="date" id="startDate" value="2026-03-27">
+                <input type="date" id="startDate" value="2026-03-27" aria-describedby="startDateHint">
+                <p id="startDateHint" class="date-hint">Örnek tarih. Kendi başlangıç tarihinizi seçebilirsiniz.</p>
             </div>
 
             <div class="form-field">
@@ -338,6 +347,7 @@
             <button class="btn-print" onclick="window.print()">Yazdır</button>
             <button class="btn-clear" onclick="clearOutput()">Temizle</button>
         </div>
+        <div id="notification" role="status" aria-atomic="true"></div>
     </div>
 
     <div id="output"></div>
@@ -346,15 +356,10 @@
         let lastConfig = null;
 
         function formatDate(date) {
-            const day = String(date.getDate()).padStart(2, '0');
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const year = date.getFullYear();
+            const day = String(date.getUTCDate()).padStart(2, '0');
+            const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+            const year = String(date.getUTCFullYear()).padStart(4, '0');
             return `${day}.${month}.${year}`;
-        }
-
-        function parseDateInput(value) {
-            const [year, month, day] = value.split('-').map(Number);
-            return new Date(year, month - 1, day);
         }
 
         function showNotification(message, type = 'success') {
@@ -364,7 +369,7 @@
             if (type === 'error') {
                 notification.style.background = '#e74c3c';
             }
-            document.body.appendChild(notification);
+            document.getElementById('notification').replaceChildren(notification);
             setTimeout(() => {
                 notification.style.animation = 'slideIn 0.25s ease-out reverse';
                 setTimeout(() => notification.remove(), 250);
@@ -386,23 +391,25 @@
         }
 
         function getPositiveInt(id, label) {
-            const value = parseInt(getFormValue(id), 10);
-            if (Number.isNaN(value) || value < 1) {
-                throw new Error(`${label} alanına 1 veya daha büyük sayı giriniz.`);
+            const value = document.getElementById(id).valueAsNumber;
+            if (!Number.isSafeInteger(value) || value < 1) {
+                throw new Error(`${label} alanına 1 veya daha büyük bir tam sayı giriniz.`);
             }
             return value;
         }
 
         function collectConfig() {
             const programTitle = getFormValue('programTitle').trim();
-            const startDateValue = getFormValue('startDate');
+            const startDate = document.getElementById('startDate').valueAsDate;
             const totalSections = getPositiveInt('totalSections', 'Toplam Bölüm/Cüz Sayısı');
             const totalPeriods = getPositiveInt('totalPeriods', 'Toplam Satır');
             const intervalDays = getPositiveInt('intervalDays', 'Periyot');
             const participantCount = getPositiveInt('participantCount', 'Toplam Kişi Sayısı');
             const columnsPerPage = getPositiveInt('columnsPerPage', 'Sayfa Başına Kolon');
-            const dateColumnWidthRaw = getFormValue('dateColumnWidth').trim();
-            const dateColumnWidth = dateColumnWidthRaw === '' ? 68 : parseInt(dateColumnWidthRaw, 10);
+            const dateColumnWidthInput = document.getElementById('dateColumnWidth');
+            const dateColumnWidth = dateColumnWidthInput.value === '' && !dateColumnWidthInput.validity.badInput
+                ? 68
+                : dateColumnWidthInput.valueAsNumber;
             const itemLabel = getFormValue('itemLabel').trim() || 'Cüz';
             const subtitle = getFormValue('subtitle').trim();
             const sectionNames = parseSectionNames(getFormValue('sectionNames'));
@@ -411,7 +418,7 @@
             if (!programTitle) {
                 throw new Error('Program Başlığı zorunludur.');
             }
-            if (!startDateValue) {
+            if (!startDate) {
                 throw new Error('Başlangıç Tarihi zorunludur.');
             }
             if (columnsPerPage > 10) {
@@ -420,8 +427,8 @@
             if (columnsPerPage > participantCount) {
                 throw new Error('Sayfa Başına Kolon, Toplam Kişi Sayısı değerinden büyük olamaz.');
             }
-            if (dateColumnWidthRaw !== '' && (isNaN(dateColumnWidth) || dateColumnWidth < 35 || dateColumnWidth > 80)) {
-                throw new Error('Tarih Sütunu Genişliği Yüzde 35 ile 80 arasında olmalıdır.');
+            if (!Number.isInteger(dateColumnWidth) || dateColumnWidth < 35 || dateColumnWidth > 80) {
+                throw new Error('Tarih Sütunu Genişliği için 35 ile 80 arasında bir tam sayı giriniz.');
             }
             if (sectionNames.length > 0 && sectionNames.length !== totalSections) {
                 throw new Error(`Bölüm Adları sayısı (${sectionNames.length}) ile Toplam Bölüm/Cüz sayısı (${totalSections}) eşit olmalıdır.`);
@@ -432,7 +439,7 @@
 
             return {
                 programTitle,
-                startDateValue,
+                startDate,
                 totalSections,
                 totalPeriods,
                 intervalDays,
@@ -465,7 +472,6 @@
             const output = document.getElementById('output');
             output.innerHTML = '';
 
-            const startDate = parseDateInput(config.startDateValue);
             const columns = onlyColumn
                 ? [onlyColumn]
                 : Array.from({
@@ -497,8 +503,8 @@
                     html += `<table><tr><th style="width:${config.dateColumnWidth}%">TARİH</th><th>${config.itemLabel.toUpperCase()}</th></tr>`;
 
                     for (let i = 0; i < config.totalPeriods; i++) {
-                        const date = new Date(startDate);
-                        date.setDate(startDate.getDate() + (i * config.intervalDays));
+                        const date = new Date(config.startDate);
+                        date.setUTCDate(date.getUTCDate() + (i * config.intervalDays));
                         const currentSection = ((startSection + i - 1) % config.totalSections) + 1;
                         html += `<tr><td>${formatDate(date)}</td><td class="section-cell">${getSectionLabel(config, currentSection)}</td></tr>`;
                     }
